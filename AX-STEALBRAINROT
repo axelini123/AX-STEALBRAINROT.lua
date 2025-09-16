@@ -1,0 +1,200 @@
+--[=[
+    Este es un ejemplo de script para el juego Steal Brainrot en Roblox.
+    Creado por AX-Steal.
+    Advertencia: El uso de este script va en contra de los términos de servicio de Roblox.
+]=]
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+
+-- Variables de estado
+local isAntiHitActive = false
+local isInvisibleStealActive = false
+local isInfinityJumpActive = false
+local partPointPosition = nil
+local canTeleport = false
+
+-- Configuración de la interfaz (UI)
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AX_Steal_GUI"
+screenGui.Parent = CoreGui
+screenGui.ResetOnSpawn = false
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Parent = screenGui
+mainFrame.AnchorPoint = Vector2.new(0, 0)
+mainFrame.Position = UDim2.new(0.05, 0, 0.25, 0)
+mainFrame.Size = UDim2.new(0, 250, 0, 300)
+mainFrame.BackgroundColor3 = Color3.new(0.15, 0.15, 0.15)
+mainFrame.BorderColor3 = Color3.new(0.3, 0.3, 0.3)
+mainFrame.BorderSizePixel = 2
+mainFrame.Draggable = true -- Permite mover la ventana
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "TitleLabel"
+titleLabel.Parent = mainFrame
+titleLabel.Text = "AX-Steal"
+titleLabel.TextColor3 = Color3.new(1, 1, 1)
+titleLabel.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+titleLabel.BackgroundTransparency = 0
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.FontSize = Enum.FontSize.Size18
+titleLabel.TextScaled = true
+
+-- Botón para minimizar/maximizar
+local minimizeButton = Instance.new("TextButton")
+minimizeButton.Name = "MinimizeButton"
+minimizeButton.Parent = mainFrame
+minimizeButton.Text = "-"
+minimizeButton.TextColor3 = Color3.new(1, 1, 1)
+minimizeButton.BackgroundColor3 = Color3.new(0.8, 0, 0)
+minimizeButton.Size = UDim2.new(0, 30, 0, 30)
+minimizeButton.Position = UDim2.new(1, -30, 0, 0)
+minimizeButton.Font = Enum.Font.SourceSansBold
+minimizeButton.TextScaled = true
+
+local isMinimized = false
+minimizeButton.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    if isMinimized then
+        mainFrame.Size = UDim2.new(0, 250, 0, 30)
+        minimizeButton.Text = "+"
+    else
+        mainFrame.Size = UDim2.new(0, 250, 0, 300)
+        minimizeButton.Text = "-"
+    end
+end)
+
+-- Botones de funciones
+local function createButton(name, parent, text, position)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Parent = parent
+    button.Text = text
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.BackgroundColor3 = Color3.new(0.25, 0.25, 0.25)
+    button.Size = UDim2.new(0.9, 0, 0, 40)
+    button.Position = position
+    button.Font = Enum.Font.SourceSans
+    button.TextScaled = true
+    button.CornerRadius = UDim.new(0, 8)
+    return button
+end
+
+local function toggleColor(button, isActive)
+    if isActive then
+        button.BackgroundColor3 = Color3.new(0.1, 0.5, 0.1) -- Verde
+    else
+        button.BackgroundColor3 = Color3.new(0.25, 0.25, 0.25) -- Gris
+    end
+end
+
+-- Botón de Invisibilidad al robar
+local invisibleStealButton = createButton("InvisibleStealButton", mainFrame, "Invisibilidad al Robar [OFF]", UDim2.new(0.05, 0, 0, 40))
+invisibleStealButton.MouseButton1Click:Connect(function()
+    isInvisibleStealActive = not isInvisibleStealActive
+    invisibleStealButton.Text = "Invisibilidad al Robar [" .. (isInvisibleStealActive and "ON" or "OFF") .. "]"
+    toggleColor(invisibleStealButton, isInvisibleStealActive)
+end)
+
+-- Botón de Insta-Steal
+local instaStealButton = createButton("InstaStealButton", mainFrame, "Insta-Steal", UDim2.new(0.05, 0, 0, 90))
+instaStealButton.MouseButton1Click:Connect(function()
+    -- Lógica para Insta-Steal
+    -- Esto es muy dependiente del juego. Se necesita encontrar el evento remoto (RemoteEvent)
+    -- que el juego utiliza para el robo. Por ejemplo:
+    local stealEvent = ReplicatedStorage:FindFirstChild("StealEvent")
+    if stealEvent then
+        stealEvent:FireServer()
+        -- Mensaje de confirmación
+        print("Intentando Insta-Steal...")
+    end
+end)
+
+-- Botón de Part Point (establecer)
+local setPartPointButton = createButton("SetPartPointButton", mainFrame, "Establecer Part Point", UDim2.new(0.05, 0, 0, 140))
+setPartPointButton.MouseButton1Click:Connect(function()
+    if LocalPlayer.Character then
+        partPointPosition = LocalPlayer.Character.PrimaryPart.Position
+        canTeleport = true
+        print("Part Point establecido en:", partPointPosition)
+        setPartPointButton.Text = "Part Point Establecido"
+        setPartPointButton.BackgroundColor3 = Color3.new(0.1, 0.5, 0.1)
+    end
+end)
+
+-- Botón de Part Point (teletransportarse)
+local teleportButton = createButton("TeleportButton", mainFrame, "Teleportar a Part Point", UDim2.new(0.05, 0, 0, 190))
+teleportButton.MouseButton1Click:Connect(function()
+    if canTeleport and LocalPlayer.Character and partPointPosition then
+        LocalPlayer.Character:SetPrimaryPartCFrame(CFrame.new(partPointPosition))
+    end
+end)
+
+-- Botón de Anti-Hit
+local antiHitButton = createButton("AntiHitButton", mainFrame, "Anti-Hit [OFF]", UDim2.new(0.05, 0, 0, 240))
+antiHitButton.MouseButton1Click:Connect(function()
+    isAntiHitActive = not isAntiHitActive
+    antiHitButton.Text = "Anti-Hit [" .. (isAntiHitActive and "ON" or "OFF") .. "]"
+    toggleColor(antiHitButton, isAntiHitActive)
+end)
+
+-- Botón de Salto Infinito
+local infinityJumpButton = createButton("InfinityJumpButton", mainFrame, "Salto Infinito [OFF]", UDim2.new(0.05, 0, 0, 290))
+infinityJumpButton.MouseButton1Click:Connect(function()
+    isInfinityJumpActive = not isInfinityJumpActive
+    infinityJumpButton.Text = "Salto Infinito [" .. (isInfinityJumpActive and "ON" or "OFF") .. "]"
+    toggleColor(infinityJumpButton, isInfinityJumpActive)
+end)
+
+-- Función para manejar los eventos del juego
+RunService.Stepped:Connect(function()
+    -- Lógica de Anti-Hit
+    if isAntiHitActive and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        local humanoid = LocalPlayer.Character.Humanoid
+        humanoid.WalkSpeed = 16 -- Mantener la velocidad normal
+        humanoid.Health = humanoid.MaxHealth -- Curarse instantáneamente
+        --humanoid.AutoJump = true
+    end
+
+    -- Lógica de Salto Infinito
+    if isInfinityJumpActive and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        local humanoid = LocalPlayer.Character.Humanoid
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsGamepadButtonDown(Enum.KeyCode.ButtonA) then
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+-- Lógica para la invisibilidad al robar
+-- Esto es un ejemplo, el nombre del evento 'steal' es genérico. Debes encontrar el nombre real.
+-- Podrías buscar en los scripts del juego o usar un explorador de objetos.
+ReplicatedStorage.RemoteEvent.OnClientEvent:Connect(function(eventName)
+    if eventName == "steal" and isInvisibleStealActive then
+        local character = LocalPlayer.Character
+        if character then
+            for _, part in pairs(character:GetChildren()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 1 -- Hacer la parte invisible
+                end
+            end
+        end
+        -- Esperar un tiempo (por ejemplo, 2 segundos) y volver a hacerlo visible
+        -- Esto es para evitar que se quede invisible para siempre
+        task.wait(2) 
+        if character then
+            for _, part in pairs(character:GetChildren()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 0 -- Hacer la parte visible de nuevo
+                end
+            end
+        end
+    end
+end)
+
